@@ -20,8 +20,12 @@
 1. Keep only rows with a Customer ID.
 2. Keep Quantity > 0 and Price > 0 (drops returns, credits, zero lines).
 3. Drop cancellation invoices (Invoice starting with `C`).
-4. Aggregate to one row per (Customer ID, Invoice) = one order.
-5. Read each invoice once. The two yearly sheets overlap on 1-9 Dec 2010;
+4. **Drop same-day full cancellations:** 275 positive invoices worth **£472,927.17**
+   (including the two largest raw invoices in the archive) matched by a same-customer,
+   same-day `C` cancellation of identical value are removed, and customer `signup_date` /
+   `cohort_month` are recomputed on surviving orders only.
+5. Aggregate to one row per (Customer ID, Invoice) = one order.
+6. Read each invoice once. The two yearly sheets overlap on 1-9 Dec 2010;
    rows of an invoice already read from the earlier sheet are skipped
    (otherwise every order in that window is counted twice).
 
@@ -30,17 +34,15 @@
 - **File:** `data/online_retail_orders.csv`
 - **Raw source rows scanned:** 1,067,371
 - **Rows skipped as the 1-9 Dec 2010 sheet overlap:** 22,523
-- **Rows kept after cleaning:** 791,045
-- **Orders (rows in prepared file):** 36,969
-- **Distinct customers:** 5,878
+- **Same-day full cancellations removed:** 275 orders (£472,927.17)
+- **Orders (rows in prepared file):** 36,694
+- **Distinct customers:** 5,864
 - **Distinct countries:** 41
 - **Order date range:** 2009-12-01 … 2011-12-09
-- **Prepared file SHA256:** `9fa5dfbcf0c531287008807e4cf54b47367f38d540291df28af61ebc9aa415d0`
-
-Re-running `python src/prepare_real_data.py` reproduces this file byte-for-byte
-from the SHA256-pinned source.
+- **Prepared file SHA256:** `fbc8f5d27d09dc4c8a7bfb17782781136cdd9b6ae3009d6ff85eb042ab9ed35f`
 
 ## Scope
 
-Every analysis in this repository (RFM, cohort retention, customer value,
-lifecycle stages) runs on this dataset and nothing else.
+Every analysis in this repository (RFM, cohort retention, historical CLV by
+country, lifecycle stages, time to second order) runs on this cleaned dataset
+and nothing else.

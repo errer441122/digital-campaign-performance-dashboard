@@ -113,3 +113,10 @@ def test_real_data_report_is_labelled_in_gbp() -> None:
     # Online Retail II is priced in sterling; a stray "EUR" is a factual error.
     md = cr._md(RESULT)
     assert "GBP" in md and "EUR" not in md
+
+
+def test_same_day_full_cancellations_are_excluded() -> None:
+    # The two largest raw UCI invoices (£168,469.60 and £77,183.60) were cancelled
+    # in full the same day and must not inflate revenue or top customer tiers.
+    max_order = max(o["order_value_gbp"] for o in ORDERS)
+    assert max_order < 50000.0, f"Unexpected cancelled mega-order still present: {max_order}"

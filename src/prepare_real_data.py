@@ -80,6 +80,7 @@ def build_orders() -> tuple[list[dict[str, object]], int, int, int]:
     wb = openpyxl.load_workbook(SOURCE_XLSX, read_only=True, data_only=True)
     # order key -> aggregated record
     orders: dict[tuple[str, str], dict[str, object]] = {}
+    cancellations: dict[tuple[str, str], dict[str, object]] = {}
     raw_rows = 0
     kept_rows = 0
     overlap_rows = 0
@@ -103,7 +104,20 @@ def build_orders() -> tuple[list[dict[str, object]], int, int, int]:
             customer = _norm_customer(cust)
             if not customer:
                 continue
-            if inv.startswith("C"):  # cancellation
+            if inv.startswith("C"):  # cancellation invoice: record for same-day full-reversal pairing
+                try:
+                    c_qty = int(qty)
+                    c_price = float(price)
+                except (TypeError, ValueError):
+                    continue
+                if c_qty < 0 and c_price > 0 and inv_date is not None:
+                    ckey = (customer, inv)
+                    crec = cancellations.get(ckey)
+                    cval = abs(c_qty * c_price)
+                    if crec is None:
+                        cancellations[ckey] = {"customer_id": customer, "order_date": inv_date.date(), "value": cval}
+                    else:
+                        crec["value"] += cval
                 continue
             try:
                 quantity = int(qty)
@@ -131,6 +145,17 @@ def build_orders() -> tuple[list[dict[str, object]], int, int, int]:
                 if inv_date.date() < rec["order_date"]:
                     rec["order_date"] = inv_date.date()
         earlier_sheets |= this_sheet
+
+    # Drop positive orders fully reversed by a same-customer, same-day C-invoice of equal value.
+    cancel_counts: dict[tuple[str, object, float], int] = defaultdict(int)
+    for crec in cancellations.values():
+        cancel_counts[(crec["customer_id"], crec["order_date"], round(float(crec["value"]), 2))] += 1
+    for key in sorted(list(orders.keys())):
+        rec = orders[key]
+        sig = (rec["customer_id"], rec["order_date"], round(float(rec["order_value_gbp"]), 2))
+        if cancel_counts.get(sig, 0) > 0:
+            cancel_counts[sig] -= 1
+            del orders[key]
 
     # Per-customer first purchase -> signup / cohort.
     first_date: dict[str, object] = {}

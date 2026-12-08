@@ -1,6 +1,8 @@
 # CRM Retention, RFM Segmentation & Cohort Analytics (UCI Online Retail II)
 
-> **Looking for the B2B Excel Campaign-to-Order Reconciliation workbook?** It has been moved to its own dedicated repository: **[`b2b-campaign-erp-reconciliation`](https://github.com/errer441122/b2b-campaign-erp-reconciliation)** ([live page](https://errer441122.github.io/b2b-campaign-erp-reconciliation/)). This repository (`digital-campaign-performance-dashboard`) now stays cleanly focused on the real-data CRM retention & cohort analysis referenced in my CV.
+> **Repository name & scope note:** the URL `digital-campaign-performance-dashboard` is kept stable for existing CV/portfolio links, but **this repository does not contain paid ad-campaign spend data** — it focuses strictly on order-level CRM retention, RFM segmentation, cohorts and historical CLV on public UCI orders.
+>
+> **Looking for the B2B Campaign-to-Order Reconciliation workbook?** It lives in its own dedicated repository: **[`b2b-campaign-erp-reconciliation`](https://github.com/errer441122/b2b-campaign-erp-reconciliation)** ([live page](https://errer441122.github.io/b2b-campaign-erp-reconciliation/)).
 
 **[Open the interactive report](https://errer441122.github.io/digital-campaign-performance-dashboard/)** · **[RFM & Cohort tables](analysis/crm_retention.md)** · **[Lifecycle stages](analysis/crm_lifecycle.md)** · **[Pandas & DuckDB cross-check notebook](notebooks/cross_check.ipynb)**
 

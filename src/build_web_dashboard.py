@@ -20,6 +20,8 @@ ROOT = Path(__file__).resolve().parents[1]
 OUT = ROOT / "docs" / "analysis.html"
 OUT_INDEX = ROOT / "docs" / "index.html"
 REPO = "https://github.com/errer441122/digital-campaign-performance-dashboard"
+# Short IT/EN privacy note, written from what the page does (no cookies, no analytics, GitHub Pages logs IPs).
+PRIVACY = '<details class="privacy"><summary>Privacy</summary><p>No cookies, no analytics, no ads: I receive no data about visitors. The page is hosted on GitHub Pages, so when you open it GitHub (GitHub, Inc.) receives your IP address and stores it for security, as <a href="https://docs.github.com/en/pages/getting-started-with-github-pages/about-github-pages#data-collection">GitHub explains</a>.</p><p>Legal basis: legitimate interest in showing this portfolio (GDPR Art. 6(1)(f)). Questions: <a href="https://www.linkedin.com/in/riccardo-capanna-039a43415/">LinkedIn</a>. You can also complain to your data protection authority (in Italy, the <a href="https://www.garanteprivacy.it/">Garante</a>). Updated 12 December 2026.</p><div lang="it"><p>Niente cookie, statistiche o pubblicità: io non ricevo dati su chi visita. La pagina è ospitata su GitHub Pages, quindi quando la apri GitHub (GitHub, Inc.) riceve il tuo indirizzo IP e lo conserva per sicurezza, come <a href="https://docs.github.com/en/pages/getting-started-with-github-pages/about-github-pages#data-collection">spiega GitHub</a>.</p><p>Base giuridica: legittimo interesse a mostrare questo portfolio (art. 6, par. 1, lett. f GDPR). Domande: <a href="https://www.linkedin.com/in/riccardo-capanna-039a43415/">LinkedIn</a>. Puoi anche presentare reclamo al <a href="https://www.garanteprivacy.it/">Garante per la protezione dei dati personali</a>. Aggiornata il 12 dicembre 2026.</p></div></details>'
 PAGE = "https://errer441122.github.io/digital-campaign-performance-dashboard/"
 MONTHS = "Jan Feb Mar Apr May Jun Jul Aug Sep Oct Nov Dec".split()
 
@@ -190,6 +192,10 @@ thead th { font-size: 13px; font-weight: 600; color: var(--muted); border-bottom
 
 footer { border-top: 1px solid var(--line); padding: 30px 0 56px; color: var(--ink-2); font-size: 14.5px; }
 footer p { margin: 0 0 8px; max-width: 86ch; }
+.privacy { flex-basis: 100%; font-size: 13.5px; }
+.privacy summary { cursor: pointer; width: max-content; }
+.privacy p { margin: 8px 0 0; max-width: 80ch; }
+.privacy a { text-decoration: underline; }
 
 @media (max-width: 900px) {
   .hero { grid-template-columns: 1fr; gap: 36px; padding: 44px 0 44px; }
@@ -553,6 +559,7 @@ def build(crm: dict | None = None, life: dict | None = None, meta: dict | None =
 </main>
 <footer><div class="wrap">
 {m["footer"]}
+{PRIVACY}
 </div></footer>
 </body>
 </html>

@@ -28,10 +28,14 @@ jobs:
           python src/validate_data.py
           python src/crm_retention.py
           python src/crm_lifecycle.py
+          python src/crm_slowing.py
           python src/build_dashboard.py
           python src/build_web_dashboard.py
-          git diff --exit-code -- analysis docs/index.html docs/analysis.html
+          git diff --exit-code -- analysis docs/index.html docs/analysis.html docs/call.html docs/slowing.js
           python -m pytest -q
+
+      - name: Rule of the call list, on small cases and on the 36,694 real orders
+        run: node --test tests/calls.test.mjs
 
       - name: Cross-check notebook (pandas, DuckDB SQL)
         run: |

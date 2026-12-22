@@ -6,7 +6,7 @@ the JSON that `crm_retention.py` and `crm_lifecycle.py` write, so the page
 cannot drift from `analysis/`. CI regenerates it and fails if the committed
 copy differs.
 
-Run after crm_retention.py and crm_lifecycle.py. Pure standard library.
+Run after crm_retention.py, crm_lifecycle.py and crm_slowing.py. Pure standard library.
 """
 
 from __future__ import annotations
@@ -19,6 +19,7 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parents[1]
 OUT = ROOT / "docs" / "analysis.html"
 OUT_INDEX = ROOT / "docs" / "index.html"
+OUT_CALL = ROOT / "docs" / "call.html"  # who to call this week: src/call_page.html with the style of this page
 REPO = "https://github.com/errer441122/digital-campaign-performance-dashboard"
 # Short IT/EN privacy note, written from what the page does (no cookies, no analytics, GitHub Pages logs IPs).
 PRIVACY = '<details class="privacy"><summary>Privacy</summary><p>No cookies, no analytics, no ads: I receive no data about visitors. The page is hosted on GitHub Pages, so when you open it GitHub (GitHub, Inc.) receives your IP address and stores it for security, as <a href="https://docs.github.com/en/pages/getting-started-with-github-pages/about-github-pages#data-collection">GitHub explains</a>.</p><p>Data controller: Riccardo Capanna, <a href="mailto:236648994+errer441122@users.noreply.github.com">236648994+errer441122@users.noreply.github.com</a> (also on <a href="https://www.linkedin.com/in/riccardo-capanna-039a43415/">LinkedIn</a>). Legal basis: legitimate interest in showing this portfolio (GDPR Art. 6(1)(f)). At that address you can ask for access, rectification, erasure, restriction or objection (GDPR Arts. 15-21); I keep no data about you, so for GitHub\'s logs ask them directly. You can also complain to your data protection authority (in Italy, the <a href="https://www.garanteprivacy.it/">Garante</a>). Updated 12 December 2026.</p><div lang="it"><p>Niente cookie, statistiche o pubblicità: io non ricevo dati su chi visita. La pagina è ospitata su GitHub Pages, quindi quando la apri GitHub (GitHub, Inc.) riceve il tuo indirizzo IP e lo conserva per sicurezza, come <a href="https://docs.github.com/en/pages/getting-started-with-github-pages/about-github-pages#data-collection">spiega GitHub</a>.</p><p>Titolare del trattamento: Riccardo Capanna, <a href="mailto:236648994+errer441122@users.noreply.github.com">236648994+errer441122@users.noreply.github.com</a> (anche su <a href="https://www.linkedin.com/in/riccardo-capanna-039a43415/">LinkedIn</a>). Base giuridica: legittimo interesse a mostrare questo portfolio (art. 6, par. 1, lett. f GDPR). A quell\'indirizzo puoi chiedere accesso, rettifica, cancellazione, limitazione od opposizione (artt. 15-21 GDPR); io non conservo dati su di te, quindi per i registri di GitHub rivolgiti direttamente a loro. Puoi anche presentare reclamo al <a href="https://www.garanteprivacy.it/">Garante per la protezione dei dati personali</a>. Aggiornata il 12 dicembre 2026.</p></div></details>'
@@ -248,7 +249,7 @@ PUBLIC_PAGE = {
                f'<p>All figures describe historical orders in a public dataset (CLV = historical spend per customer, not a predictive forecast). '
                f'<a href="{REPO}#readme">How this was built</a>.</p>'),
     "public": True,
-    "app_link": "https://errer441122.github.io/b2b-campaign-erp-reconciliation/",
+    "app_link": "call.html",
 }
 # Country names that read wrong without an article ("in the United Kingdom").
 NEEDS_THE = {"United Kingdom", "United States", "Netherlands", "Czech Republic", "United Arab Emirates",
@@ -425,6 +426,7 @@ def build(crm: dict | None = None, life: dict | None = None, meta: dict | None =
     t2 = crm["time_to_second_order"]
     has_t2 = bool(t2["customers"]) and t2["median_days_if_back"] is not None
     median_back = f'{t2["median_days_if_back"]:.0f}' if has_t2 else ""
+    slow = _load("analysis/crm_slowing_metrics.json")["by_stage"]["still_ordering"] if m["public"] else None
     has_heat = any(x is not None for c in co["cohorts"] for x in c["retention"][1:])
 
     if m["public"]:
@@ -446,7 +448,9 @@ def build(crm: dict | None = None, life: dict | None = None, meta: dict | None =
     if risk:
         risk_tile = f'<dd class="num">{risk["customers"]:,}</dd><small>customers, {_money(risk["revenue_gbp"], sym)} spent so far</small>'
         callout = (f'<p class="callout"><b>{risk["customers"]:,} customers are at risk.</b> Their last order was 91 to 180 days '
-                   f'ago and they have spent {_money(risk["revenue_gbp"], sym)} so far. That is the win-back list.</p>')
+                   f'ago and they have spent {_money(risk["revenue_gbp"], sym)} so far. That is the win-back list.'
+                   + (f' It does not show who still orders, but less: {slow["customers"]} customers, {_money(slow["missing"], sym)} missing '
+                      f'every quarter. <a href="call.html">Who to call this week</a>' if slow else "") + '</p>')
     else:
         risk_tile = '<dd class="num">0</dd><small>nobody last ordered 91 to 180 days ago</small>'
         callout = '<p class="callout"><b>Nobody is in the win-back window right now.</b> No customer last ordered 91 to 180 days ago.</p>'
@@ -512,7 +516,7 @@ def build(crm: dict | None = None, life: dict | None = None, meta: dict | None =
 <p class="eyebrow">{escape(m["eyebrow"])}</p>
 <h1>{top["customer_share"]:.0%} of customers bring {top_rev:.0%} of revenue.</h1>
 <p class="lead">RFM segments, lifecycle stages and repeat purchases for {customers:,} {escape(m["who"])}. One CRM action per group.</p>
-<a class="cta" href="#segments">See the segments</a>{f'<a class="cta alt" href="{m["app_link"]}">B2B ERP reconciliation tool</a>' if m.get("app_link") else ""}
+<a class="cta" href="#segments">See the segments</a>{f'<a class="cta alt" href="{m["app_link"]}">Who to call this week</a>' if m.get("app_link") else ""}
 </div>
 <figure class="split">
 <figcaption>{escape(top["segment"])} compared with everyone else</figcaption>
@@ -571,8 +575,9 @@ def main() -> None:
     html = build()
     OUT.write_text(html, encoding="utf-8", newline="\n")
     OUT_INDEX.write_text(html, encoding="utf-8", newline="\n")
+    OUT_CALL.write_text((ROOT / "src" / "call_page.html").read_text(encoding="utf-8").replace("/*REPORT_CSS*/", CSS), encoding="utf-8", newline="\n")
     (OUT.parent / ".nojekyll").write_text("", encoding="utf-8")
-    print(f"Wrote {OUT.name} and {OUT_INDEX.name}")
+    print(f"Wrote {OUT.name}, {OUT_INDEX.name} and {OUT_CALL.name}")
 
 
 if __name__ == "__main__":

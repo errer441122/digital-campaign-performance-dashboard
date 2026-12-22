@@ -1,0 +1,397 @@
+{
+  "by_segment": [
+    {
+      "customers": 934,
+      "flow": "Cross-sell & loyalty tier",
+      "longest_silence": 187,
+      "missing": 116435,
+      "segment": "Loyal customers",
+      "share": 0.4496,
+      "slowing": 346,
+      "still_ordering": 38
+    },
+    {
+      "customers": 1532,
+      "flow": "VIP & referral flow",
+      "longest_silence": 58,
+      "missing": 80315,
+      "segment": "Champions",
+      "share": 0.3101,
+      "slowing": 116,
+      "still_ordering": 116
+    },
+    {
+      "customers": 1173,
+      "flow": "Win-back sequence",
+      "longest_silence": 409,
+      "missing": 59543,
+      "segment": "At risk",
+      "share": 0.2299,
+      "slowing": 237,
+      "still_ordering": 0
+    },
+    {
+      "customers": 473,
+      "flow": "Targeted reactivation offer",
+      "longest_silence": 187,
+      "missing": 2649,
+      "segment": "Needs attention",
+      "share": 0.0102,
+      "slowing": 32,
+      "still_ordering": 0
+    },
+    {
+      "customers": 582,
+      "flow": "Welcome / onboarding series",
+      "longest_silence": 58,
+      "missing": 60,
+      "segment": "New / promising",
+      "share": 0.0002,
+      "slowing": 1,
+      "still_ordering": 1
+    },
+    {
+      "customers": 120,
+      "flow": "High-touch reactivation",
+      "longest_silence": 691,
+      "missing": 0.0,
+      "segment": "Can't lose them",
+      "share": 0.0,
+      "slowing": 0,
+      "still_ordering": 0
+    },
+    {
+      "customers": 1050,
+      "flow": "Low-cost reactivation then sunset",
+      "longest_silence": 738,
+      "missing": 0.0,
+      "segment": "Hibernating",
+      "share": 0.0,
+      "slowing": 0,
+      "still_ordering": 0
+    }
+  ],
+  "by_stage": {
+    "At risk": {
+      "customers": 317,
+      "missing": 100767
+    },
+    "Churned": {
+      "customers": 0,
+      "missing": 0.0
+    },
+    "Dormant": {
+      "customers": 260,
+      "missing": 63143
+    },
+    "still_ordering": {
+      "customers": 155,
+      "missing": 95092
+    }
+  },
+  "checks": [
+    {
+      "customers": 5864,
+      "missing": 259002,
+      "season": 99,
+      "slowing": 732,
+      "still_ordering": 155,
+      "today": "2011-12-09",
+      "top": [
+        "14156",
+        "15749",
+        "15039",
+        "16422",
+        "13093",
+        "14680",
+        "17381",
+        "15125",
+        "13027",
+        "12980",
+        "13001",
+        "17735",
+        "13802",
+        "18087",
+        "15251",
+        "15939",
+        "16553",
+        "12502",
+        "17504",
+        "16745"
+      ]
+    },
+    {
+      "customers": 4258,
+      "missing": 298529,
+      "season": 0,
+      "slowing": 472,
+      "still_ordering": 141,
+      "today": "2010-12-01",
+      "top": [
+        "18102",
+        "13694",
+        "12482",
+        "17448",
+        "15768",
+        "14277",
+        "18008",
+        "17920",
+        "13902",
+        "12709",
+        "17589",
+        "14895",
+        "13802",
+        "15369",
+        "16779",
+        "13206",
+        "14527",
+        "13680",
+        "13162",
+        "13935"
+      ]
+    },
+    {
+      "customers": 4923,
+      "missing": 575498,
+      "season": 144,
+      "slowing": 1152,
+      "still_ordering": 310,
+      "today": "2011-06-01",
+      "top": [
+        "18102",
+        "14156",
+        "12415",
+        "16754",
+        "15061",
+        "17850",
+        "13093",
+        "17949",
+        "18251",
+        "13802",
+        "13881",
+        "12939",
+        "15523",
+        "15808",
+        "13564",
+        "14866",
+        "12709",
+        "16210",
+        "18087",
+        "12931"
+      ]
+    }
+  ],
+  "dataset": "Online Retail II (UCI, CC BY 4.0)",
+  "other_rules": [
+    {
+      "longest_silence": -7081,
+      "low": 50,
+      "most_missing": 380240,
+      "period": 90,
+      "silent_biggest": 282772,
+      "win_back_stage": 140602,
+      "year_on_year": 433933
+    },
+    {
+      "longest_silence": -7081,
+      "low": 60,
+      "most_missing": 455378,
+      "period": 90,
+      "silent_biggest": 282772,
+      "win_back_stage": 140602,
+      "year_on_year": 400279
+    },
+    {
+      "longest_silence": -7081,
+      "low": 75,
+      "most_missing": 459907,
+      "period": 90,
+      "silent_biggest": 282772,
+      "win_back_stage": 140602,
+      "year_on_year": 391443
+    },
+    {
+      "longest_silence": -7081,
+      "low": 67,
+      "most_missing": 209870,
+      "period": 60,
+      "silent_biggest": 282772,
+      "win_back_stage": 140602,
+      "year_on_year": 403546
+    },
+    {
+      "longest_silence": -7081,
+      "low": 67,
+      "most_missing": 522481,
+      "period": 120,
+      "silent_biggest": 282772,
+      "win_back_stage": 140602,
+      "year_on_year": 412551
+    }
+  ],
+  "other_tests": {
+    "100_calls": {
+      "longest_silence": -15005,
+      "most_missing": 574266,
+      "silent_biggest": 350136,
+      "win_back_stage": 186396,
+      "year_on_year": 476129
+    },
+    "20_calls": {
+      "longest_silence": -2909,
+      "most_missing": 374317,
+      "silent_biggest": 211838,
+      "win_back_stage": 110412,
+      "year_on_year": 304703
+    },
+    "ten_months": {
+      "longest_silence": -6638,
+      "most_missing": 644065,
+      "silent_biggest": 323036,
+      "win_back_stage": 160109,
+      "year_on_year": 462829
+    }
+  },
+  "replay": {
+    "calls_a_month": 50,
+    "lists": {
+      "longest_silence": {
+        "by_month": [
+          -1160,
+          -140,
+          -1756,
+          -196,
+          -872,
+          -606,
+          -2350
+        ],
+        "calls": 350,
+        "customers": 158,
+        "lost": -7081,
+        "still_ordering": 0.0
+      },
+      "most_missing": {
+        "by_month": [
+          142606,
+          43914,
+          13468,
+          87602,
+          38246,
+          29646,
+          118894
+        ],
+        "calls": 350,
+        "customers": 253,
+        "lost": 474375,
+        "still_ordering": 0.5514
+      },
+      "silent_biggest": {
+        "by_month": [
+          46098,
+          52173,
+          16128,
+          23989,
+          55195,
+          25146,
+          64044
+        ],
+        "calls": 350,
+        "customers": 268,
+        "lost": 282772,
+        "still_ordering": 0.0
+      },
+      "win_back_stage": {
+        "by_month": [
+          18590,
+          44356,
+          19476,
+          5247,
+          16702,
+          7395,
+          28834
+        ],
+        "calls": 350,
+        "customers": 328,
+        "lost": 140602,
+        "still_ordering": 0.0
+      },
+      "year_on_year": {
+        "by_month": [
+          185096,
+          72394,
+          5020,
+          57702,
+          41993,
+          22648,
+          5127
+        ],
+        "calls": 350,
+        "customers": 288,
+        "lost": 389979,
+        "still_ordering": 0.4971
+      }
+    },
+    "next_90_days": {
+      "slowing": {
+        "back": 0.3278,
+        "cases": 8130,
+        "no_order": 0.5255,
+        "of_normal": 0.6697
+      },
+      "slowing_no_season": {
+        "back": 0.3611,
+        "cases": 3052,
+        "no_order": 0.463,
+        "of_normal": 0.6951
+      },
+      "slowing_season": {
+        "back": 0.3949,
+        "cases": 985,
+        "no_order": 0.5371,
+        "of_normal": 1.03
+      },
+      "steady": {
+        "back": 0.5898,
+        "cases": 5095,
+        "no_order": 0.2762,
+        "of_normal": 1.208
+      },
+      "still_slowing": {
+        "back": 0.4054,
+        "cases": 2067,
+        "no_order": 0.2366,
+        "of_normal": 0.7099
+      },
+      "still_steady": {
+        "back": 0.5898,
+        "cases": 5095,
+        "no_order": 0.2762,
+        "of_normal": 1.208
+      }
+    }
+  },
+  "year_on_year": {
+    "lost": 3210614,
+    "never_ordered_again": {
+      "customers": 1543,
+      "gbp": 1081150
+    },
+    "same_or_more": {
+      "customers": 1109,
+      "gbp": 1556749
+    },
+    "share_still_ordering": 0.426,
+    "still_ordering": {
+      "customers": 932,
+      "gbp": 1367622
+    },
+    "still_ordering_down_over_a_third": {
+      "customers": 537,
+      "gbp": 1046982
+    },
+    "stopped_during_the_year": {
+      "customers": 668,
+      "gbp": 761842
+    }
+  }
+}

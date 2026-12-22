@@ -9,8 +9,8 @@ const file = (path) => readFileSync(new URL(path, import.meta.url), "utf8");
 const TODAY = R.day("2026-12-14");
 const ago = (n) => R.iso(TODAY - n);
 const HEAD = "customer code,customer,vat number,salesperson,product line,type,status,last contact,do not contact,date,amount\n";
-// One order of 100 in each of the four quarters before, then what is given.
-const past = (id, value = 100, extra = {}) => [100, 190, 280, 370, 460].map((d) => row(id, d, value, extra)).join("");
+// An order every 45 days, the last one 100 days ago: `value` in each of the four quarters before, then nothing.
+const past = (id, value = 100, extra = {}) => [100, 145, 190, 235, 280, 325, 370, 415, 460].map((d) => row(id, d, value / 2, extra)).join("");
 const row = (id, days, value, { vat = "", owner = "", line = "", type = "", status = "", contact = "", stop = "", name = id } = {}) =>
   `${id},${name},${vat},${owner},${line},${type},${status},${contact},${stop},${typeof days === "number" ? ago(days) : days},${value}\n`;
 const run = (rows, rules) => R.build(HEAD + rows, TODAY, rules);
@@ -23,7 +23,7 @@ test("on the real orders it finds the same customers as the Python analysis", ()
   for (const c of checks) {
     const text = "customer id,order,date,amount\n" + orders.filter((o) => o.date <= c.today).map((o) => `${o.id},${o.order},${o.date},${o.value}`).join("\n");
     const b = R.build(text, R.day(c.today));
-    assert.deepEqual([b.customers, b.slow.length, b.still, b.slow.filter((x) => x.season).length], [c.customers, c.slowing, c.still_ordering, c.season]);
+    assert.deepEqual([b.customers, b.slow.length, b.still, b.slow.filter((x) => x.season).length, b.waiting.length], [c.customers, c.slowing, c.still_ordering, c.season, c.not_yet]);
     assert.ok(Math.abs(b.missing - c.missing) < 1, `${b.missing} ${c.missing}`);
     assert.deepEqual(b.slow.slice(0, 20).map((x) => x.customer), c.top);
   }
@@ -70,11 +70,32 @@ test("a no is a no however it is written, and on whichever row it is", () => {
   assert.deepEqual(run(ours + row("A", 20, 50, { vat: "123", contact: "last week" })).fix.map((x) => x.why), ["badContact"]);
 });
 
-test("what they stopped buying is on the list; the season is said, or used", () => {
-  const two = past("Hotel", 100, { line: "Coffee" }) + past("Hotel", 60, { line: "Paper" }) + row("Hotel", 5, 60, { line: "Paper" });
-  assert.deepEqual(run(two).tasks[0].gone, ["Coffee"]);
+// The same order every so many days, the last one so many days ago.
+const every = (id, days, last, value, extra) => Array.from({ length: Math.ceil((480 - last) / days) }, (_, i) => row(id, last + days * i, value, extra)).join("");
+const lines = (list) => list.map((x) => `${x.line} ${x.every} ${x.silent} ${x.longest}`);
+
+test("who stopped a product they always reorder is on the list, even if they buy more of the rest", () => {
+  const rest = every("Hotel", 30, 10, 300, { line: "Paper" });
+  const b = run(every("Hotel", 20, 50, 100, { line: "Coffee" }) + rest + row("Hotel", 12, 900, { line: "Paper" }));
+  assert.deepEqual([lines(b.tasks[0].late), b.tasks[0].slowing, b.tasks[0].missing], [["Coffee 20 50 20"], false, 250]);
+  assert.equal(run(every("Hotel", 20, 40, 100, { line: "Coffee" }) + rest).tasks.length, 0); // exactly double: not late yet
+  assert.equal(run(every("Hotel", 20, 40, 100, { line: "Coffee" }) + rest, { late: 1.5 }).tasks.length, 1);
+  assert.equal(run(every("Hotel", 7, 50, 40, { line: "Coffee" }) + rest).tasks.length, 0); // bought every week: any holiday would be an alert
+  assert.equal(run([100, 200, 300].map((d) => row("Hotel", d, 80, { line: "Coffee" })).join("") + rest).tasks.length, 0); // three times are not a habit
+});
+
+test("who orders seldom and is still within their time is left alone", () => {
+  const b = run(every("Seldom", 80, 100, 500) + every("Often", 30, 100, 500));
+  assert.deepEqual([names(b.tasks), names(b.waiting), b.waiting[0].every, b.waiting[0].silent], [["Often"], ["Seldom"], 80, 100]);
+  assert.deepEqual(names(run(every("Seldom", 80, 161, 500)).tasks), ["Seldom"]);
+  // within their time as a whole, but late with a product: they are called for that
+  const c = run(every("Seldom", 60, 110, 500, { line: "Paper" }) + every("Seldom", 60, 170, 200, { line: "Coffee" }));
+  assert.deepEqual([names(c.tasks), c.waiting.length, lines(c.tasks[0].late)], [["Seldom"], 0, ["Coffee 60 170 60"]]);
+});
+
+test("the season is said, or used", () => {
   // nothing in this quarter, and nothing in the same quarter a year ago
-  const winter = [100, 150, 200, 250, 300, 350, 460, 500].map((d) => row("Beach", d, 100)).join("");
+  const winter = [110, 150, 200, 250, 300, 350, 460, 500].map((d) => row("Beach", d, 100)).join("");
   assert.equal(run(winter).tasks[0].season, true);
   assert.equal(run(winter, { seasonal: true }).tasks.length, 0);
 });
@@ -114,12 +135,22 @@ test("the files to download do not run formulas in Excel", () => {
 test("the invented company: what the page shows", () => {
   const b = R.build(file("../docs/example.csv"), TODAY);
   const count = (a) => b.tasks.filter((x) => x.action === a).length;
-  assert.deepEqual([b.customers, b.slow.length, b.still, Math.round(b.missing)], [80, 23, 15, 17319]);
-  assert.deepEqual([count("call"), count("ask"), count("write"), b.told.length, b.stopped, b.fresh], [14, 1, 6, 1, 1, 7]);
+  assert.deepEqual([b.customers, b.slow.length, b.still, Math.round(b.missing)], [82, 31, 23, 21267]);
+  assert.deepEqual([count("call"), count("ask"), count("write"), b.told.length, b.stopped, b.fresh], [14, 1, 14, 1, 1, 7]);
+  assert.deepEqual(names(b.waiting).sort(), ["Boutique 23", "Studio 23"]);
   assert.deepEqual([b.cancelled, b.repeated, b.fix.map((x) => x.why)], [1, 3, ["noCustomer", "badDate", "badAmount", "future"]]);
   assert.deepEqual(b.merged, [{ customer: "Studio 22", codes: ["C136", "C201"] }]);
   // The most money missing comes first, but there is a credit note of 2 December: first find out what happened.
-  assert.deepEqual([b.tasks[0].customer, b.tasks[0].action, b.tasks[0].gone], ["Bar 17", "ask", ["Tableware"]]);
+  assert.deepEqual([b.tasks[0].customer, b.tasks[0].action], ["Bar 17", "ask"]);
   for (const who of ["Anna", "Luca", "Sara"]) assert.equal(b.tasks.filter((x) => x.owner === who && x.action !== "write").length, 5);
   assert.deepEqual(b.tasks.filter((x) => x.season).map((x) => x.customer), ["Hotel 03"]);
+
+  // The customer at the top of the page is one of the list, with the same numbers and the same orders.
+  const page = file("../docs/call.html"), hero = eval(`(${/const HERO = (\{.*\});/.exec(page)[1]})`), top = b.tasks.find((x) => x.customer === hero.customer);
+  const { rows } = R.read(file("../docs/example.csv")), own = rows.filter((l) => l.customer === hero.customer);
+  const days = (mine) => [...new Set(own.filter((l) => mine(l.line === "Coffee")).map((l) => TODAY - l.date))].filter((d) => d >= 0 && d < 365).sort((x, y) => y - x);
+  assert.deepEqual([days((coffee) => coffee), days((coffee) => !coffee)], [hero.line, hero.rest]);
+  assert.deepEqual([top.owner, top.action, top.slowing, top.late.length, Math.round(top.late[0].every), top.late[0].silent, top.silent], ["Luca", "call", false, 1, 19, 109, 5]);
+  assert.ok(top.late[0].longest < 109);
+  for (const said of ["Why Luca should call Boutique 20", "about every 19 days. The last time was 109 days ago", "last order 5 days ago", "ogni 19 giorni circa. L'ultima volta è stata 109 giorni fa", "ultimo ordine 5 giorni fa"]) assert.ok(page.includes(said), said);
 });

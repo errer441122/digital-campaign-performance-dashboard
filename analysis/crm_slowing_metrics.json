@@ -92,9 +92,10 @@
   "checks": [
     {
       "customers": 5864,
-      "missing": 259002,
-      "season": 99,
-      "slowing": 732,
+      "missing": 212982,
+      "not_yet": 177,
+      "season": 59,
+      "slowing": 555,
       "still_ordering": 155,
       "today": "2011-12-09",
       "top": [
@@ -122,9 +123,10 @@
     },
     {
       "customers": 4258,
-      "missing": 298529,
+      "missing": 286029,
+      "not_yet": 20,
       "season": 0,
-      "slowing": 472,
+      "slowing": 452,
       "still_ordering": 141,
       "today": "2010-12-01",
       "top": [
@@ -152,9 +154,10 @@
     },
     {
       "customers": 4923,
-      "missing": 575498,
-      "season": 144,
-      "slowing": 1152,
+      "missing": 535569,
+      "not_yet": 121,
+      "season": 113,
+      "slowing": 1031,
       "still_ordering": 310,
       "today": "2011-06-01",
       "top": [
@@ -182,11 +185,38 @@
     }
   ],
   "dataset": "Online Retail II (UCI, CC BY 4.0)",
+  "how_late": [
+    {
+      "100_calls": 574266,
+      "20_calls": 374317,
+      "50_calls": 474375,
+      "late": 0
+    },
+    {
+      "100_calls": 579263,
+      "20_calls": 395973,
+      "50_calls": 484910,
+      "late": 1.5
+    },
+    {
+      "100_calls": 587558,
+      "20_calls": 396307,
+      "50_calls": 489141,
+      "late": 2
+    },
+    {
+      "100_calls": 608300,
+      "20_calls": 396123,
+      "50_calls": 492053,
+      "late": 3
+    }
+  ],
   "other_rules": [
     {
       "longest_silence": -7081,
       "low": 50,
-      "most_missing": 380240,
+      "most_missing": 392733,
+      "own_times": 378781,
       "period": 90,
       "silent_biggest": 282772,
       "win_back_stage": 140602,
@@ -195,7 +225,8 @@
     {
       "longest_silence": -7081,
       "low": 60,
-      "most_missing": 455378,
+      "most_missing": 470846,
+      "own_times": 378781,
       "period": 90,
       "silent_biggest": 282772,
       "win_back_stage": 140602,
@@ -204,7 +235,8 @@
     {
       "longest_silence": -7081,
       "low": 75,
-      "most_missing": 459907,
+      "most_missing": 474097,
+      "own_times": 378781,
       "period": 90,
       "silent_biggest": 282772,
       "win_back_stage": 140602,
@@ -213,7 +245,8 @@
     {
       "longest_silence": -7081,
       "low": 67,
-      "most_missing": 209870,
+      "most_missing": 215459,
+      "own_times": 162566,
       "period": 60,
       "silent_biggest": 282772,
       "win_back_stage": 140602,
@@ -222,7 +255,8 @@
     {
       "longest_silence": -7081,
       "low": 67,
-      "most_missing": 522481,
+      "most_missing": 541498,
+      "own_times": 360252,
       "period": 120,
       "silent_biggest": 282772,
       "win_back_stage": 140602,
@@ -232,21 +266,24 @@
   "other_tests": {
     "100_calls": {
       "longest_silence": -15005,
-      "most_missing": 574266,
+      "most_missing": 587558,
+      "own_times": 477599,
       "silent_biggest": 350136,
       "win_back_stage": 186396,
       "year_on_year": 476129
     },
     "20_calls": {
       "longest_silence": -2909,
-      "most_missing": 374317,
+      "most_missing": 396307,
+      "own_times": 319741,
       "silent_biggest": 211838,
       "win_back_stage": 110412,
       "year_on_year": 304703
     },
     "ten_months": {
       "longest_silence": -6638,
-      "most_missing": 644065,
+      "most_missing": 658497,
+      "own_times": 579361,
       "silent_biggest": 323036,
       "win_back_stage": 160109,
       "year_on_year": 462829
@@ -273,17 +310,32 @@
       "most_missing": {
         "by_month": [
           142606,
-          43914,
-          13468,
-          87602,
-          38246,
-          29646,
-          118894
+          45260,
+          8487,
+          89123,
+          43745,
+          38407,
+          121515
         ],
         "calls": 350,
-        "customers": 253,
-        "lost": 474375,
-        "still_ordering": 0.5514
+        "customers": 255,
+        "lost": 489141,
+        "still_ordering": 0.5829
+      },
+      "own_times": {
+        "by_month": [
+          91730,
+          28433,
+          21636,
+          80602,
+          14566,
+          46311,
+          95503
+        ],
+        "calls": 350,
+        "customers": 284,
+        "lost": 378781,
+        "still_ordering": 0.3143
       },
       "silent_biggest": {
         "by_month": [
@@ -332,6 +384,30 @@
       }
     },
     "next_90_days": {
+      "silent_late": {
+        "back": 0.2801,
+        "cases": 2756,
+        "no_order": 0.6081,
+        "of_normal": 0.5035
+      },
+      "silent_late_again": {
+        "back": 0.3118,
+        "cases": 619,
+        "no_order": 0.5719,
+        "of_normal": 0.6765
+      },
+      "silent_late_first_time": {
+        "back": 0.2709,
+        "cases": 2137,
+        "no_order": 0.6186,
+        "of_normal": 0.4635
+      },
+      "silent_not_yet": {
+        "back": 0.3994,
+        "cases": 1059,
+        "no_order": 0.5231,
+        "of_normal": 0.8534
+      },
       "slowing": {
         "back": 0.3278,
         "cases": 8130,

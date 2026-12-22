@@ -1,4 +1,4 @@
-// The rule behind the page: which customers are slowing down, and who to call this week.
+// The rule behind the page: who buys less than usual, who is late with a product they always reorder, who to call this week.
 // No dependencies, no network: the orders stay where they are read.
 // src/crm_slowing.py measures the same rule on real orders; tests/calls.test.mjs checks that they agree.
 "use strict";
@@ -6,10 +6,13 @@
 const RULES = {
   period: 90, // days in a "quarter": the last one is compared with the four before it
   low: 67,    // under this percent of the normal quarter a customer is slowing down
+  late: 2,    // silent for more than this many times the days that usually pass between two orders: late
   calls: 5,   // calls a week for each salesperson
   again: 30,  // days before the same customer is contacted again
 };
 const SEASON = 33; // under this percent of it in the same quarter a year ago: maybe it is only their season
+const ORDERS = 4;  // orders on different days before "usually" means something
+const OFTEN = 10;  // who usually reorders sooner than this would be late after every holiday: no alert
 
 // Column names recognised in English and Italian, after plain().
 const NAMES = {
@@ -134,6 +137,14 @@ function judge(rows, today, { period, low, seasonal }) {
   return { normal, now, last, past, slowing: normal > 0 && now * 100 < normal * low, season: season && !seasonal };
 }
 
+// The days that usually pass between two orders, and those since the last one. null with too few orders to say.
+function rhythm(rows, today) {
+  const days = [...new Set(rows.filter((l) => l.amount > 0).map((l) => l.date))].sort((a, b) => a - b);
+  const gaps = days.slice(1).map((d, i) => d - days[i]);
+  return days.length < ORDERS ? null : { every: median(gaps), silent: today - days[days.length - 1], longest: Math.max(...gaps) };
+}
+const put = (map, key, row) => { if (!map.has(key)) map.set(key, []); map.get(key).push(row); };
+
 function build(text, today, rules = {}) {
   rules = { ...RULES, ...rules };
   const { rows, repeated, has } = read(text), fix = [], groups = new Map(), never = new Set(), contact = new Map();
@@ -154,11 +165,10 @@ function build(text, today, rules = {}) {
     const [key] = keys(l);
     const why = !key ? "noCustomer" : l.date == null ? "noDate" : Number.isNaN(l.date) ? "badDate" : l.date > today ? "future" : Number.isNaN(l.amount) ? "badAmount" : "";
     if (why) { fix.push({ row: l.row, order: l.order, customer: l.customer || l.code, why }); continue; }
-    if (!groups.has(key)) groups.set(key, []);
-    groups.get(key).push(l);
+    put(groups, key, l);
   }
 
-  const slow = [], merged = [];
+  const slow = [], merged = [], waiting = [];
   let fresh = 0;
   for (const [key, own] of groups) {
     const j = judge(own, today, rules);
@@ -166,18 +176,23 @@ function build(text, today, rules = {}) {
     const name = latest.customer || latest.code || latest.vat;
     const codes = [...new Set(own.map((l) => l.code).filter(Boolean))], ids = [...new Set(own.flatMap(keys))];
     if (codes.length > 1) merged.push({ customer: name, codes });
-    if (j.normal == null) fresh++;
-    if (!j.slowing) continue;
-    const credit = own.filter((l) => l.amount < 0 && today - l.date < rules.period).sort((a, b) => b.date - a.date)[0];
+    if (j.normal == null) { fresh++; continue; }
+    // A product they always reorder and is late, even if they keep buying the rest.
     const byLine = new Map();
-    for (const l of own) if (l.line) byLine.set(l.line, [...(byLine.get(l.line) ?? []), l]);
-    const gone = [...byLine].map(([line, ls]) => {
-      const spend = [0, 1, 2, 3, 4].map((p) => ls.reduce((n, l) => n + (Math.floor((today - l.date) / rules.period) === p ? l.amount : 0), 0));
-      return { line, was: j.past.length ? median(j.past.map((p) => spend[p])) : 0, now: spend[0] };
-    }).filter((x) => x.was > 0 && x.now <= 0).sort((a, b) => b.was - a.was).map((x) => x.line);
+    for (const l of own) if (l.line) put(byLine, plain(l.line), l);
+    const late = [...byLine.values()].map((ls) => {
+      const { normal, now } = judge(ls, today, rules);
+      return { line: ls[0].line, ...rhythm(ls, today), missing: normal - now };
+    }).filter((x) => x.every >= OFTEN && x.silent > x.every * rules.late && x.silent < 365 && x.missing > 0).sort((a, b) => b.missing - a.missing);
+    // No order in the whole quarter, but they never order more often than that: it is not time yet.
+    const usual = rhythm(own, today), early = usual && usual.silent >= rules.period && usual.silent <= usual.every * rules.late;
+    if (!late.length && early && j.slowing) waiting.push({ customer: name, ...usual });
+    if (!late.length && (early || !j.slowing)) continue;
+    const credit = own.filter((l) => l.amount < 0 && today - l.date < rules.period).sort((a, b) => b.date - a.date)[0];
     slow.push({
-      key, customer: name, code: codes.join(" + "), email: latest.email, owner: latest.owner, normal: j.normal, now: j.now, missing: j.normal - j.now,
-      last: j.last, silent: today - j.last, still: today - j.last < rules.period, season: j.season, gone: byLine.size > 1 && gone.length < byLine.size ? gone : [],
+      key, customer: name, code: codes.join(" + "), email: latest.email, owner: latest.owner, normal: j.normal, now: j.now,
+      slowing: j.slowing, missing: j.slowing ? j.normal - j.now : late.reduce((n, x) => n + x.missing, 0),
+      last: j.last, silent: today - j.last, still: today - j.last < rules.period, season: j.season, late, usual,
       credit: credit ? { on: credit.date, amount: -credit.amount } : null,
       contacted: Math.max(...ids.map((k) => contact.get(k) ?? 0)) || null,
       stop: ids.some((k) => never.has(k)),
@@ -197,7 +212,7 @@ function build(text, today, rules = {}) {
   }
   tasks.sort((a, b) => (a.action === "write") - (b.action === "write"));
   return {
-    lines: rows.length, customers: groups.size, slow, tasks, told, stopped, fresh, fix, cancelled, repeated, merged, noStop: !("stop" in has),
+    lines: rows.length, customers: groups.size, slow, tasks, told, waiting, stopped, fresh, fix, cancelled, repeated, merged, noStop: !("stop" in has), noLine: !("line" in has),
     missing: slow.reduce((n, c) => n + c.missing, 0), still: slow.filter((c) => c.still).length,
   };
 }
@@ -210,4 +225,4 @@ const csv = (rows, sep = ",") => rows.map((r) => r.map((v) => {
   return /["\n\r;,\t]/.test(s) ? `"${s.replace(/"/g, '""')}"` : s;
 }).join(sep)).join("\r\n") + "\r\n";
 
-if (typeof module !== "undefined") module.exports = { RULES, cells, day, iso, amount, read, judge, build, csv };
+if (typeof module !== "undefined") module.exports = { RULES, cells, day, iso, amount, read, judge, rhythm, build, csv };

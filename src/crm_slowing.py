@@ -6,7 +6,8 @@ healthy in both. The rule here compares each customer with their own past:
 
     normal quarter = the middle value (median) of the four 90-day periods before the last one
     slowing down   = the last 90 days are below two thirds of it
-    order of calls = the most money missing first
+    not yet late   = no order in those 90 days, but still within double the days that usually pass between two of theirs
+    order of calls = the most money missing first, without those who are not yet late
 
 `docs/calls.js` is the same rule for the page, on any company's orders;
 `tests/calls.test.mjs` checks that the two agree on the real ones. This file
@@ -34,6 +35,8 @@ PAGE_DATA_PATH = ROOT / "docs" / "slowing.js"
 PERIOD = 90   # days in a "quarter"
 LOW = 67      # below this percent of the normal quarter (two thirds) a customer is slowing down
 SEASON = 33   # under this percent of it in the same quarter a year ago: maybe it is only their season
+ORDERS = 4    # orders on different days before "usually" means something
+LATE = 2      # silent for more than this many times the days that usually pass between two orders: late
 CALLS = 50    # calls a month in the replay
 ROUNDS = 7    # one list every 30 days, each with 90 days after it to see what happened
 FIRST_LIST = date(2011, 3, 1)  # the first day that also has the same quarter of the year before
@@ -58,16 +61,24 @@ def spent(s: Spend, after: int, until: int) -> float:
     return round(s[1][bisect_right(s[0], until)] - s[1][bisect_right(s[0], after)], 2)
 
 
-def judge(s: Spend, today: int, low: int = LOW, period: int = PERIOD) -> dict[str, object]:
-    """`normal` is None when the customer is too new: fewer than two full quarters before the last one."""
+def judge(s: Spend, today: int, low: int = LOW, period: int = PERIOD, late: float = LATE) -> dict[str, object]:
+    """`normal` is None when the customer is too new: fewer than two full quarters before the last one.
+
+    `usual` is how many days usually pass between two orders, None with too few orders to say.
+    """
     first = s[0][0]
+    days = s[0][:bisect_right(s[0], today)]
+    gaps = [b - a for a, b in zip(days, days[1:])]
+    usual, silent = statistics.median(gaps) if len(days) >= ORDERS else None, today - days[-1]
     ends = [today - period * j for j in range(1, 5)]
     past = [spent(s, end - period, end) for end in ends if end - period >= first - 1]
     normal = statistics.median(past) if len(past) >= 2 else None
     now, a_year_ago = spent(s, today - period, today), spent(s, today - 365 - period, today - 365)
     there = normal is not None and first <= today - 365 - period + 1  # already a customer at the start of that quarter
-    return {"normal": normal, "now": now, "slowing": normal is not None and now * 100 < normal * low,
-            "silent": today - s[0][bisect_right(s[0], today) - 1], "year": spent(s, today - 365, today),
+    slowing = normal is not None and now * 100 < normal * low
+    return {"normal": normal, "now": now, "slowing": slowing, "usual": usual, "longest": max(gaps, default=0),
+            "not_yet": slowing and usual is not None and period <= silent <= usual * late,
+            "silent": silent, "year": spent(s, today - 365, today),
             "a_year_ago": a_year_ago, "under_last_year": now * 100 < a_year_ago * low, "season": a_year_ago * 100 < normal * SEASON if there else None}
 
 
@@ -137,19 +148,21 @@ LISTS = {
     "win_back_stage": lambda j: j["year"] if stage_for(j["silent"], 2) == "At risk" else 0,
     "silent_biggest": lambda j: j["year"] if j["silent"] > 90 else 0,
     "year_on_year": lambda j: j["a_year_ago"] - j["now"] if j["under_last_year"] else 0,
-    "most_missing": lambda j: j["normal"] - j["now"] if j["slowing"] else 0,
+    "own_times": lambda j: j["normal"] - j["now"] if j["normal"] and j["usual"] and j["silent"] > j["usual"] * LATE else 0,
+    "most_missing": lambda j: j["normal"] - j["now"] if j["slowing"] and not j["not_yet"] else 0,
 }
 LIST_NAME = {
     "longest_silence": "No order for over 90 days, longest silence first",
     "win_back_stage": 'The win-back stage (silent 91-180 days), biggest first',
     "silent_biggest": "No order for over 90 days, biggest first",
     "year_on_year": "Year on year, as some ERPs show it: below two thirds of the same quarter a year before, most missing first",
-    "most_missing": "**This rule: below two thirds of their normal quarter, most missing first**",
+    "own_times": "Late for their own times: silent for over double the days that usually pass between two of their orders, most missing first",
+    "most_missing": "**This rule: below two thirds of their normal quarter, without who is not late yet, most missing first**",
 }
 
 
 def replay(spend: dict[str, Spend], calls: int = CALLS, start: date = FIRST_LIST, rounds: int = ROUNDS,
-           low: int = LOW, period: int = PERIOD) -> dict[str, object]:
+           low: int = LOW, period: int = PERIOD, late: float = LATE) -> dict[str, object]:
     """Monthly lists made with what was known that day, then what the people on them did.
 
     The money lost is what they spent less, in the 90 days after the list,
@@ -164,7 +177,7 @@ def replay(spend: dict[str, Spend], calls: int = CALLS, start: date = FIRST_LIST
                 continue
             next_90 = spent(s, today, today + PERIOD)
             year_ago = spent(s, today - 365, today - 365 + PERIOD) if s[0][0] <= today - 364 else None
-            known.append((i, c, judge(s, today, low, period), 0.0 if year_ago is None else year_ago - next_90, next_90))
+            known.append((i, c, judge(s, today, low, period, late), 0.0 if year_ago is None else year_ago - next_90, next_90))
 
     lists = {}
     for name, score in LISTS.items():
@@ -178,12 +191,16 @@ def replay(spend: dict[str, Spend], calls: int = CALLS, start: date = FIRST_LIST
                 month[i] += lost
                 called += 1
                 active += still
-        lists[name] = {"calls": called, "customers": len(last_call), "lost": sum(month), "by_month": month, "still_ordering": active / called}
+        lists[name] = {"calls": called, "customers": len(last_call), "lost": sum(month), "by_month": month, "still_ordering": active / max(called, 1)}
 
     after = {}
     groups = {"slowing": lambda j: j["slowing"], "steady": lambda j: not j["slowing"],
               "slowing_season": lambda j: j["slowing"] and j["season"], "slowing_no_season": lambda j: j["slowing"] and j["season"] is False,
-              "still_slowing": lambda j: j["slowing"] and j["now"] > 0, "still_steady": lambda j: not j["slowing"] and j["now"] > 0}
+              "still_slowing": lambda j: j["slowing"] and j["now"] > 0, "still_steady": lambda j: not j["slowing"] and j["now"] > 0,
+              # No order for a quarter: is it late for this customer? And has it happened before?
+              "silent_not_yet": lambda j: j["not_yet"], "silent_late": lambda j: j["slowing"] and j["silent"] >= period and j["usual"] and not j["not_yet"],
+              "silent_late_first_time": lambda j: j["slowing"] and j["silent"] >= period and j["usual"] and not j["not_yet"] and j["longest"] < j["silent"],
+              "silent_late_again": lambda j: j["slowing"] and j["silent"] >= period and j["usual"] and not j["not_yet"] and j["longest"] >= j["silent"]}
     for name, belongs in groups.items():
         seen = [(j["normal"], n) for _, _, j, _, n in known if j["normal"] and belongs(j)]
         if not seen:
@@ -197,10 +214,10 @@ def replay(spend: dict[str, Spend], calls: int = CALLS, start: date = FIRST_LIST
 def check(spend: dict[str, Spend], today: int) -> dict[str, object]:
     """What the page has to find on the same day: read by tests/calls.test.mjs."""
     seen = {c: judge(s, today) for c, s in spend.items() if s[0][0] <= today}
-    slow = {c: j["normal"] - j["now"] for c, j in seen.items() if j["slowing"]}
+    slow = {c: j["normal"] - j["now"] for c, j in seen.items() if j["slowing"] and not j["not_yet"]}
     return {"today": date.fromordinal(today).isoformat(), "customers": len(seen), "slowing": len(slow),
             "still_ordering": sum(seen[c]["now"] > 0 for c in slow), "season": sum(seen[c]["season"] is True for c in slow),
-            "missing": round(sum(slow.values()), 2),
+            "missing": round(sum(slow.values()), 2), "not_yet": sum(j["not_yet"] for j in seen.values()),
             "top": sorted(slow, key=lambda c: (-round(slow[c], 2), c))[:20]}
 
 
@@ -219,6 +236,8 @@ def run() -> dict[str, object]:
                         {"20_calls": (20,), "100_calls": (100,), "ten_months": (CALLS, date(2010, 12, 1), 10)}.items()},
         "other_rules": [{"low": low, "period": period, **{k: v["lost"] for k, v in replay(spend, low=low, period=period)["lists"].items()}}
                         for low, period in ((50, PERIOD), (60, PERIOD), (75, PERIOD), (LOW, 60), (LOW, 120))],
+        "how_late": [{"late": late, **{f"{n}_calls": replay(spend, n, late=late)["lists"]["most_missing"]["lost"] for n in (20, CALLS, 100)}}
+                     for late in (0, 1.5, LATE, 3)],
         "checks": [check(spend, day) for day in (last, date(2010, 12, 1).toordinal(), date(2011, 6, 1).toordinal())],
     }
 
@@ -275,12 +294,12 @@ def _md(r: dict[str, object]) -> str:
         "90 days a year before. None of the lists uses that yardstick.\n",
         "| Who is called | Calls | Were still ordering | Money then lost |", "| --- | ---: | ---: | ---: |",
         *(f"| {LIST_NAME[k]} | {v['calls']} | {v['still_ordering']:.0%} | GBP {v['lost']:,.0f} |" for k, v in lists.items()),
-        "\nWhat counts is to look at the money missing instead of the silence: both lists that do it come out ahead. The "
+        "\nWhat counts is to look at the money missing instead of the silence: the lists that do it come out ahead. The "
         f"year-on-year report is a good second, better in {ROUNDS - ahead('year_on_year')} months out of {ROUNDS}; this rule also judges customers "
         f"with less than two years of history. It comes first with 20 calls a month (GBP {o['20_calls']['most_missing']:,.0f}, best of the others "
         f"{rival('20_calls'):,.0f}), with 100 (GBP {o['100_calls']['most_missing']:,.0f} against {rival('100_calls'):,.0f}), and over ten months "
         f"from December 2010, when there is no year before to compare with (GBP {o['ten_months']['most_missing']:,.0f} against "
-        f"{o['ten_months']['silent_biggest']:,.0f} for the biggest silent customers).\n",
+        f"{rival('ten_months'):,.0f} for the customers late for their own times, the best of the others there).\n",
         "### How much this depends on the two numbers of the rule\n",
         "| On the list below | Quarter | Silent, biggest first | Year on year | This rule |", "| ---: | ---: | ---: | ---: | ---: |",
         *(f"| {x['low']}% | {x['period']} days | GBP {x['silent_biggest']:,.0f} | GBP {x['year_on_year']:,.0f} | GBP {x['most_missing']:,.0f} |" for x in
@@ -288,6 +307,18 @@ def _md(r: dict[str, object]) -> str:
         "\nThe lead over the year-on-year report is small: with a limit of half instead of two thirds that report is the better one. "
         "If the ERP already has it, start from that. And the quarter has to be longer than the usual time between two orders: with 60 "
         "days, customers who order every two or three months look as if they were slowing down, and the list does worse than the one by date.\n",
+        "### Silent, but not late yet\n",
+        f"A quarter without orders is not news about someone who usually orders every two months. So who has been silent for the whole quarter, but for no "
+        f"longer than double the days that usually pass between two of their orders, is left alone. It takes at least {ORDERS} orders to say \"usually\".\n",
+        "| Left alone up to | 20 calls a month | 50 | 100 |", "| --- | ---: | ---: | ---: |",
+        *(f"| {str(x['late']) + ' times their usual days' if x['late'] else 'nobody left alone'} | GBP {x['20_calls']:,.0f} | GBP {x['50_calls']:,.0f} | GBP {x['100_calls']:,.0f} |"
+          for x in r["how_late"]),
+        "\nDouble was not chosen on these data: it is the limit in [the articles by Antonio De Bellis](https://www.innovareinazienda.it/perche-la-regola-piu-precisa-puo-funzionare-peggio/) "
+        f"that this part comes from. In the 90 days after, who was left alone spends {a['silent_not_yet']['of_normal']:.0%} of their normal quarter, who was silent for "
+        f"longer {a['silent_late']['of_normal']:.0%}: {a['silent_late_first_time']['of_normal']:.0%} if they had never been silent for that long, "
+        f"{a['silent_late_again']['of_normal']:.0%} if it had happened before. The list says which of the two it is.\n",
+        "Alone, this comparison makes a worse list (see the first table): here it only takes names off. The page also uses it one product line at a time, "
+        "to find who is late with a product they always reorder and still buys the rest. **That part is not measured here: these orders have no product lines.**\n",
         f"In the 90 days after, customers who are slowing down spend {a['slowing']['of_normal']:.0%} of their normal quarter, the others "
         f"{a['steady']['of_normal']:.0%}. {a['slowing']['back']:.0%} of those slowing down go back above two thirds without a call that we know of. "
         "It is not a forecast of who will leave: among those who still ordered, the ones slowing down then went 90 days without an order "
@@ -296,6 +327,9 @@ def _md(r: dict[str, object]) -> str:
         "Those who bought almost nothing in the same quarter a year before (under a third of normal) are a case apart: as a group they go "
         f"back to {a['slowing_season']['of_normal']:.0%} of normal, the rest stay at {a['slowing_no_season']['of_normal']:.0%}. The list says when it may "
         "only be their season.\n",
+        "That most of the money can leak from customers who stay is not a discovery of this report: for banks that serve companies "
+        "[BCG](https://www.bcg.com/publications/2017/financial-institutions-marketing-sales-how-banks-close-back-door-attrition) "
+        "put closed accounts at 1-2% of revenue, and accounts that shrink at 9-13%.\n",
         "## Boundary\n",
         "This says which list puts the most money at risk in front of a salesperson. It does not say how much of it a "
         "call saves: that takes a test, with some customers left alone. One UK retailer, 2009-2011; returns were "
@@ -308,10 +342,9 @@ def main() -> None:
     result = run()
     METRICS_PATH.write_text(json.dumps(_rounded(result), indent=2, sort_keys=True) + "\n", encoding="utf-8", newline="\n")
     REPORT_PATH.write_text(_md(result), encoding="utf-8", newline="\n")
-    page = {"still": result["year_on_year"]["share_still_ordering"], "segments": result["by_segment"],
-            "lists": {k: v["lost"] for k, v in result["replay"]["lists"].items()}, "after": result["replay"]["next_90_days"]}
-    ours, erp = (result["replay"]["lists"][k]["by_month"] for k in ("most_missing", "year_on_year"))
-    page["year_on_year_better"] = sum(e > o for o, e in zip(ours, erp))
+    lists = result["replay"]["lists"]
+    page = {"lists": {k: v["lost"] for k, v in lists.items()},
+            "year_on_year_better": sum(e > o for o, e in zip(lists["most_missing"]["by_month"], lists["year_on_year"]["by_month"]))}
     PAGE_DATA_PATH.write_text(
         "// Written by src/crm_slowing.py: do not edit by hand.\nconst REAL = " + json.dumps(_rounded(page)) + ";\n",
         encoding="utf-8", newline="\n")

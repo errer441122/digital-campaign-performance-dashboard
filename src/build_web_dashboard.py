@@ -50,7 +50,7 @@ STAGE_MIX = [100, 78, 54, 34, 18]
 CSS = """
 :root {
   color-scheme: light;
-  --page: #f4f6f4; --surface: #fbfcfb; --ink: #101614; --ink-2: #47524d; --muted: #6a7570;
+  --page: #f4f6f4; --surface: #fbfcfb; --ink: #101614; --ink-2: #47524d; --muted: #646f6a;
   --line: #dde3df; --rest: #d5dcd8; --accent: #0b6e4f; --heat: #145c40; --on-accent: #ffffff;
   --tint: #e7f1ec; --cell-hi: #101614;
 }
@@ -238,7 +238,7 @@ PUBLIC_PAGE = {
     "who": "customers of a UK online shop",
     "symbol": "£",
     "currency_note": "in pounds, the currency of the data",
-    "lifecycle_note": "These are the same rules my Klaviyo win-back flow uses as its trigger.",
+    "lifecycle_note": "The limits between them are a convention, not something these orders prove.",
     "next_title": "What I would do with this in a real shop",
     "next_note": "These are recommendations, not results. The dataset has no email or advertising data, so nothing here has been tested on customers.",
     "footer": (f'<p>Data: Chen, D. (2019), <i>Online Retail II</i>, UCI Machine Learning Repository, CC BY 4.0. '

@@ -60,8 +60,9 @@ test("each salesperson gets the calls they can make, the rest is written to", ()
 });
 
 test("a no is a no however it is written, and on whichever row it is", () => {
-  for (const stop of ["yes", "Sì", "X", "12/03/2026", "ha chiesto di no", "GDPR", "STOP"]) assert.equal(run(past("A", 900, { stop })).stopped, 1, stop);
-  for (const stop of ["", "no", "No", "0", "-", "FALSE", "falso", "n/a"]) assert.equal(run(past("A", 900, { stop })).stopped, 0, stop);
+  for (const stop of ["yes", "Sì", "X", "12/03/2026", "ha chiesto di no", "GDPR", "STOP", "✓", "✗", "+", "*", "да"]) assert.equal(run(past("A", 900, { stop })).stopped, 1, stop);
+  for (const stop of ["", "no", "No", "0", "-", "—", "FALSE", "falso", "n/a"]) assert.equal(run(past("A", 900, { stop })).stopped, 0, stop);
+  assert.deepEqual([run(past("A")).noStop, R.build("customer,date,amount\nA,2026-01-01,1", TODAY).noStop], [false, true]);
   const ours = past("A", 900, { vat: "IT123" });
   for (const only of [row("A", 20, 50, { vat: "123", status: "cancelled", stop: "x" }), row("A", "", 50, { stop: "x" }), row("B", "", 50, { vat: "123", stop: "x" })])
     assert.deepEqual([run(ours + only).stopped, run(ours + only).tasks.length], [1, 0], only);

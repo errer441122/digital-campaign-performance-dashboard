@@ -382,6 +382,7 @@ const S = {
     spent: (now, normal) => `${now} instead of ${normal}`, still: (d) => `still orders, last on ${d}`, silent: (n) => `no orders for ${n} days`,
     gone: (l) => `no longer buys: ${l}`, credit: (v, d) => `credit note of ${v} on ${d}: find out what happened before calling`, season: "almost nothing in the same months last year too: maybe it is only their season", contacted: (d) => `last contact ${d}`,
     more: (n) => `And ${n} more to write to, in the file.`, dl: "Download the list", dlMail: "Download for the email tool",
+    noStop: "This file has no \"do not contact\" column: check yourself who asked not to be called.",
     told_h: "Contacted in the last days: leave them alone", merged_h: "Two codes, one company", merged: "Same VAT number: counted together. Alone, the old code would look like a lost customer.",
     fix_h: "To fix in the system", fix: "What cannot be read in these rows is not counted.", fixCols: ["Row", "Order", "Customer", "Problem"],
     why: { noCustomer: "no customer", noDate: "no date", badDate: "a date that does not exist", future: "a date in the future", badAmount: "no amount", badContact: "a last contact that is not a date" },
@@ -402,6 +403,7 @@ const S = {
     spent: (now, normal) => `${now} invece di ${normal}`, still: (d) => `ordina ancora, ultimo il ${d}`, silent: (n) => `nessun ordine da ${n} giorni`,
     gone: (l) => `non compra più: ${l}`, credit: (v, d) => `nota di credito di ${v} il ${d}: prima di chiamare chiedi che cosa è successo`, season: "quasi niente anche negli stessi mesi dell'anno scorso: forse è solo la sua stagione", contacted: (d) => `ultimo contatto ${d}`,
     more: (n) => (n === 1 ? "E un altro a cui scrivere, nel file." : `E altri ${n} a cui scrivere, nel file.`), dl: "Scarica la lista", dlMail: "Scarica per il programma email",
+    noStop: "In questo file manca la colonna «non contattare»: controlla tu chi ha chiesto di non essere chiamato.",
     told_h: "Contattati negli ultimi giorni: lasciali tranquilli", merged_h: "Due codici, una sola azienda", merged: "Stessa partita IVA: contati insieme. Da solo, il codice vecchio sembrerebbe un cliente perso.",
     fix_h: "Da correggere nel gestionale", fix: "Quello che non si legge in queste righe non è contato.", fixCols: ["Riga", "Ordine", "Cliente", "Problema"],
     why: { noCustomer: "manca il cliente", noDate: "manca la data", badDate: "una data che non esiste", future: "una data nel futuro", badAmount: "manca l'importo", badContact: "un ultimo contatto che non è una data" },
@@ -456,6 +458,7 @@ function show(b) {
   if (b.told.length) out.push(el("h3", {}, t("told_h")), el("p", {}, b.told.map((c) => `${c.customer} (${when(c.contacted)}, ${money(c.missing)})`).join(", ")));
   if (b.merged.length) out.push(el("h3", {}, t("merged_h")), el("p", {}, t("merged")), el("p", { className: "note" }, b.merged.slice(0, 30).map((m) => `${m.customer}: ${m.codes.join(" + ")}`).join("; ")));
   if (b.fix.length) out.push(el("h3", {}, t("fix_h")), el("p", {}, t("fix")), table(t("fixCols"), b.fix.slice(0, 50).map((f) => [f.row, f.order, f.customer, t("why")[f.why]])));
+  if (b.noStop) out.push(el("p", { className: "note" }, el("b", {}, t("noStop"))));
   if (t("left")(b)) out.push(el("p", { className: "note" }, t("leftOut") + t("left")(b) + "."));
   $("out").replaceChildren(...out);
 }

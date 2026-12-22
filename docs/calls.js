@@ -25,12 +25,12 @@ const NAMES = {
   type: ["document type", "doc type", "type", "tipo documento", "tipo doc", "tipo"],
   status: ["status", "stato"],
   contacted: ["last contact", "contacted on", "ultimo contatto", "contattato il"],
-  stop: ["do not contact", "do not call", "non contattare", "non chiamare"],
+  stop: ["do not contact", "do not call", "no contact", "opt out", "opted out", "unsubscribed", "non contattare", "non chiamare", "disiscritto"],
 };
 const CREDIT = /^(nc|nota (di )?credito|credit( note| memo)?|td04|reso|return|refund)\b/;
 const CANCELLED = /^(cancel|annull|void)/;
 // Whatever is written in "do not contact" counts as a no from the customer, unless it plainly says otherwise.
-const FREE = /^(|0|n|no|f|false|falso|n a|n d)$/;
+const free = (cell) => /^[\s\-–—/.]*$/.test(cell) || /^(0|n|no|f|false|falso|n a|n d)$/.test(plain(cell));
 
 const plain = (s) => String(s ?? "").normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase().replace(/[^a-z0-9]+/g, " ").trim();
 const problem = (code, detail) => Object.assign(new Error(code), { code, detail });
@@ -109,7 +109,7 @@ function read(text) {
     if (CREDIT.test(plain(l.type))) l.amount = -Math.abs(l.amount);
     rows.push(l);
   });
-  return { rows, repeated };
+  return { rows, repeated, has: at };
 }
 
 const median = (a) => { const s = [...a].sort((x, y) => x - y), m = s.length >> 1; return s.length % 2 ? s[m] : (s[m - 1] + s[m]) / 2; };
@@ -136,7 +136,7 @@ function judge(rows, today, { period, low, seasonal }) {
 
 function build(text, today, rules = {}) {
   rules = { ...RULES, ...rules };
-  const { rows, repeated } = read(text), fix = [], groups = new Map(), never = new Set(), contact = new Map();
+  const { rows, repeated, has } = read(text), fix = [], groups = new Map(), never = new Set(), contact = new Map();
   let cancelled = 0;
   // The same company under two codes is one customer. "Bar Sport" twice is not: names are used only without a code.
   const keys = (l) => {
@@ -145,7 +145,7 @@ function build(text, today, rules = {}) {
   };
   // Who said no and who was just contacted: read on every row, also on those that are not counted as orders.
   for (const l of rows) for (const k of keys(l)) {
-    if (!FREE.test(plain(l.stop))) never.add(k);
+    if (!free(l.stop)) never.add(k);
     if (l.contacted > (contact.get(k) ?? 0)) contact.set(k, l.contacted);
   }
   for (const l of rows) {
@@ -197,7 +197,7 @@ function build(text, today, rules = {}) {
   }
   tasks.sort((a, b) => (a.action === "write") - (b.action === "write"));
   return {
-    lines: rows.length, customers: groups.size, slow, tasks, told, stopped, fresh, fix, cancelled, repeated, merged,
+    lines: rows.length, customers: groups.size, slow, tasks, told, stopped, fresh, fix, cancelled, repeated, merged, noStop: !("stop" in has),
     missing: slow.reduce((n, c) => n + c.missing, 0), still: slow.filter((c) => c.still).length,
   };
 }

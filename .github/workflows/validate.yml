@@ -21,10 +21,11 @@ jobs:
       - name: Install dependencies
         run: python -m pip install -r requirements.txt
 
-      - name: Verify dataset SHA256, regenerate reports & web dashboard, run pytest
+      - name: Test the files as committed, then rebuild them and check nothing changes
         run: |
           expected=$(grep 'Prepared file SHA256' data/REAL_DATA_PROVENANCE.md | grep -oE '[0-9a-f]{64}')
           test "$expected" = "$(sha256sum data/online_retail_orders.csv | cut -d' ' -f1)"
+          python -m pytest -q
           python src/validate_data.py
           python src/crm_retention.py
           python src/crm_lifecycle.py
@@ -32,7 +33,6 @@ jobs:
           python src/build_dashboard.py
           python src/build_web_dashboard.py
           git diff --exit-code -- analysis docs/index.html docs/analysis.html docs/call.html docs/slowing.js
-          python -m pytest -q
 
       - name: Rule of the call list, on small cases and on the 36,694 real orders
         run: node --test tests/calls.test.mjs

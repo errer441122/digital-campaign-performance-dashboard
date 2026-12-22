@@ -59,6 +59,16 @@ test("each salesperson gets the calls they can make, the rest is written to", ()
   assert.deepEqual(b.tasks.map((x) => `${x.action} ${x.customer}`), ["call A", "call B", "call D", "write C"]);
 });
 
+test("a no is a no however it is written, and on whichever row it is", () => {
+  for (const stop of ["yes", "Sì", "X", "12/03/2026", "ha chiesto di no", "GDPR", "STOP"]) assert.equal(run(past("A", 900, { stop })).stopped, 1, stop);
+  for (const stop of ["", "no", "No", "0", "-", "FALSE", "falso", "n/a"]) assert.equal(run(past("A", 900, { stop })).stopped, 0, stop);
+  const ours = past("A", 900, { vat: "IT123" });
+  for (const only of [row("A", 20, 50, { vat: "123", status: "cancelled", stop: "x" }), row("A", "", 50, { stop: "x" }), row("B", "", 50, { vat: "123", stop: "x" })])
+    assert.deepEqual([run(ours + only).stopped, run(ours + only).tasks.length], [1, 0], only);
+  assert.equal(run(ours + row("A", 20, 50, { vat: "123", status: "cancelled", contact: ago(3) })).told.length, 1);
+  assert.deepEqual(run(ours + row("A", 20, 50, { vat: "123", contact: "last week" })).fix.map((x) => x.why), ["badContact"]);
+});
+
 test("what they stopped buying is on the list; the season is said, or used", () => {
   const two = past("Hotel", 100, { line: "Coffee" }) + past("Hotel", 60, { line: "Paper" }) + row("Hotel", 5, 60, { line: "Paper" });
   assert.deepEqual(run(two).tasks[0].gone, ["Coffee"]);

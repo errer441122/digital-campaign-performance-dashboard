@@ -29,7 +29,8 @@ const NAMES = {
 };
 const CREDIT = /^(nc|nota (di )?credito|credit( note| memo)?|td04|reso|return|refund)\b/;
 const CANCELLED = /^(cancel|annull|void)/;
-const YES = /^(1|x|y|yes|true|s|si|vero)$/;
+// Whatever is written in "do not contact" counts as a no from the customer, unless it plainly says otherwise.
+const FREE = /^(|0|n|no|f|false|falso|n a|n d)$/;
 
 const plain = (s) => String(s ?? "").normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase().replace(/[^a-z0-9]+/g, " ").trim();
 const problem = (code, detail) => Object.assign(new Error(code), { code, detail });
@@ -135,13 +136,22 @@ function judge(rows, today, { period, low, seasonal }) {
 
 function build(text, today, rules = {}) {
   rules = { ...RULES, ...rules };
-  const { rows, repeated } = read(text), fix = [], groups = new Map();
+  const { rows, repeated } = read(text), fix = [], groups = new Map(), never = new Set(), contact = new Map();
   let cancelled = 0;
-  for (const l of rows) {
-    if (CANCELLED.test(plain(l.status))) { cancelled++; continue; }
-    // The same company under two codes is one customer. "Bar Sport" twice is not: names are used only without a code.
+  // The same company under two codes is one customer. "Bar Sport" twice is not: names are used only without a code.
+  const keys = (l) => {
     const vat = l.vat.replace(/[^0-9a-z]/gi, "").toUpperCase().replace(/^[A-Z]{2}(?=\d)/, "");
-    const key = /[1-9A-Z]/.test(vat) ? "v" + vat : l.code ? "c" + plain(l.code) : plain(l.customer) && "n" + plain(l.customer);
+    return [/[1-9A-Z]/.test(vat) && "v" + vat, l.code && "c" + plain(l.code), !l.code && plain(l.customer) && "n" + plain(l.customer)].filter(Boolean);
+  };
+  // Who said no and who was just contacted: read on every row, also on those that are not counted as orders.
+  for (const l of rows) for (const k of keys(l)) {
+    if (!FREE.test(plain(l.stop))) never.add(k);
+    if (l.contacted > (contact.get(k) ?? 0)) contact.set(k, l.contacted);
+  }
+  for (const l of rows) {
+    if (Number.isNaN(l.contacted)) fix.push({ row: l.row, order: l.order, customer: l.customer || l.code, why: "badContact" });
+    if (CANCELLED.test(plain(l.status))) { cancelled++; continue; }
+    const [key] = keys(l);
     const why = !key ? "noCustomer" : l.date == null ? "noDate" : Number.isNaN(l.date) ? "badDate" : l.date > today ? "future" : Number.isNaN(l.amount) ? "badAmount" : "";
     if (why) { fix.push({ row: l.row, order: l.order, customer: l.customer || l.code, why }); continue; }
     if (!groups.has(key)) groups.set(key, []);
@@ -154,7 +164,7 @@ function build(text, today, rules = {}) {
     const j = judge(own, today, rules);
     const latest = own.reduce((a, b) => (b.date >= a.date ? b : a));
     const name = latest.customer || latest.code || latest.vat;
-    const codes = [...new Set(own.map((l) => l.code).filter(Boolean))];
+    const codes = [...new Set(own.map((l) => l.code).filter(Boolean))], ids = [...new Set(own.flatMap(keys))];
     if (codes.length > 1) merged.push({ customer: name, codes });
     if (j.normal == null) fresh++;
     if (!j.slowing) continue;
@@ -169,8 +179,8 @@ function build(text, today, rules = {}) {
       key, customer: name, code: codes.join(" + "), email: latest.email, owner: latest.owner, normal: j.normal, now: j.now, missing: j.normal - j.now,
       last: j.last, silent: today - j.last, still: today - j.last < rules.period, season: j.season, gone: byLine.size > 1 && gone.length < byLine.size ? gone : [],
       credit: credit ? { on: credit.date, amount: -credit.amount } : null,
-      contacted: own.reduce((m, l) => (l.contacted <= today && l.contacted > (m ?? 0) ? l.contacted : m), null),
-      stop: own.some((l) => YES.test(plain(l.stop))),
+      contacted: Math.max(...ids.map((k) => contact.get(k) ?? 0)) || null,
+      stop: ids.some((k) => never.has(k)),
     });
   }
   slow.sort((a, b) => b.missing - a.missing || (a.key < b.key ? -1 : 1));

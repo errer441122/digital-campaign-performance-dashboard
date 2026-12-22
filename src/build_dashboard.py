@@ -20,6 +20,7 @@ import matplotlib.pyplot as plt  # noqa: E402
 from matplotlib import font_manager  # noqa: E402
 from openpyxl import Workbook  # noqa: E402
 from openpyxl.styles import Font, PatternFill  # noqa: E402
+from openpyxl.utils import get_column_letter  # noqa: E402
 
 import crm_retention  # noqa: E402
 
@@ -150,7 +151,7 @@ def build_workbook(result: dict[str, object]) -> None:
     head = Font(bold=True, color="FFFFFF")
     fill = PatternFill("solid", fgColor="1F8A70")
 
-    def write_sheet(title: str, headers: list[str], rows: list[list[object]]) -> None:
+    def write_sheet(title: str, headers: list[str], rows: list[list[object]], formats: list[str]) -> None:
         ws = wb.create_sheet(title)
         for j, h in enumerate(headers, 1):
             c = ws.cell(row=1, column=j, value=neutralize_spreadsheet_formula(str(h)))
@@ -159,7 +160,11 @@ def build_workbook(result: dict[str, object]) -> None:
         for i, row in enumerate(rows, 2):
             for j, val in enumerate(row, 1):
                 v = neutralize_spreadsheet_formula(val) if isinstance(val, str) else val
-                ws.cell(row=i, column=j, value=v)
+                ws.cell(row=i, column=j, value=v).number_format = formats[j - 1]
+        for j, h in enumerate(headers, 1):
+            widest = max(len(f"{r[j - 1]:,.0f}" if isinstance(r[j - 1], (int, float)) else str(r[j - 1] or "")) for r in rows)
+            ws.column_dimensions[get_column_letter(j)].width = max(len(h), widest) + 3
+        ws.freeze_panes = "B2"
 
     wb.remove(wb.active)
     write_sheet(
@@ -167,6 +172,7 @@ def build_workbook(result: dict[str, object]) -> None:
         ["Segment", "Customers", "Share", "Revenue GBP", "Automation flow", "Trigger"],
         [[s["segment"], s["customers"], s["customer_share"], s["revenue_gbp"],
           s["automation_flow"], s["trigger"]] for s in result["rfm"]["segments"]],
+        ["General", "#,##0", "0.0%", "#,##0", "General", "General"],
     )
     write_sheet(
         "CLV by country",
@@ -174,12 +180,14 @@ def build_workbook(result: dict[str, object]) -> None:
         [[c["country"], c["customers"], c["orders_per_customer"],
           c["avg_order_value_gbp"], c["historical_clv_gbp"]]
          for c in result["clv_by_country"]["ranked"]],
+        ["General", "#,##0", "0.0", "#,##0", "#,##0"],
     )
     co = result["cohort_retention"]
     write_sheet(
         "Cohort retention",
         ["Cohort", "Customers"] + [f"M{k}" for k in range(co["max_offset"] + 1)],
         [[c["cohort_month"], c["customers"], *c["retention"]] for c in co["cohorts"]],
+        ["General", "#,##0"] + ["0%"] * (co["max_offset"] + 1),
     )
     wb.save(WORKBOOK_PATH)
 

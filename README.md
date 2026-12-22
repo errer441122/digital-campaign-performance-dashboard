@@ -36,7 +36,7 @@ The orders stay in your browser, and the page never writes to anyone: people do.
 | **On the list** under two thirds of normal, most missing money first | Seven months of real orders played again, 50 calls a month: see below |
 | **Ask first** when there is a credit note in the last quarter | Maybe there is a complaint open: a sales call would be out of place |
 | **"Maybe it is their season"** when the same months a year ago were under a third of normal | Those customers, as a group, went back to 103% of normal. The others stayed at 70% |
-| **Leave alone** for 30 days after a contact, and always if they asked for it | A choice, not measured |
+| **Leave alone** for 30 days after a contact, and always if they asked for it: anything written in "do not contact" counts as a no | A choice, not measured |
 | Two codes with the same VAT number are one customer | Otherwise the old code looks like a lost customer, and someone calls |
 
 The numbers are fields on the page.
@@ -122,6 +122,7 @@ node --test tests/calls.test.mjs
 | `src/crm_slowing.py` | The same rule on the real orders, and the test against the other lists |
 | `src/crm_retention.py` | RFM segments, cohorts, historical value, time to second order |
 | `src/crm_lifecycle.py` | Lifecycle stages, with the same thresholds as [`klaviyo-lifecycle-lab`](https://github.com/errer441122/klaviyo-lifecycle-lab) |
+| `dashboard/crm_dashboard.xlsx` | Segments, value by country and cohorts in Excel |
 | `src/build_web_dashboard.py`, `src/call_page.html` | They write the two pages in `docs/` |
 | `src/prepare_real_data.py`, `data/` | The cleaner, the 36,694 orders, their source and SHA256 |
 | `notebooks/cross_check.ipynb`, `tests/` | The checks |

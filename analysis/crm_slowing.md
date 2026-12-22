@@ -1,6 +1,6 @@
 # Customers who are slowing down
 
-The segments and the stages look at the date of the last order. A customer who still orders, but half as much, looks healthy there. *Online Retail II* (UCI, CC BY 4.0); the seller says many of its customers are wholesalers.
+The lifecycle stages look at the date of the last order, the RFM segments also at everything bought so far. A customer who still orders, but half as much, looks healthy in both. *Online Retail II* (UCI, CC BY 4.0); the seller says many of its customers are wholesalers.
 
 ## Who the lost money comes from
 

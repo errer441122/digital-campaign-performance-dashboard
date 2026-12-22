@@ -3,10 +3,11 @@
 🇮🇹 **In italiano:** incolli gli ordini del gestionale e ottieni, per ogni commerciale, chi chiamare questa settimana: quanto manca rispetto al suo trimestre normale, che cosa ha smesso di comprare, chi lasciare tranquillo. Alla base c'è l'analisi dei clienti (RFM, coorti, valore storico) su 36.694 ordini veri. [Apri la pagina in italiano](https://errer441122.github.io/digital-campaign-performance-dashboard/call.html?lang=it).
 
 **They still order. Just less.** In one year of real orders, 43% of the money lost was
-from customers who still ordered at the end of it. RFM segments and win-back lists
-look at the date of the last order, so they miss them: 76% of the missing money is in
-the two best segments, the ones that get loyalty offers and referral requests. The
-segment that gets the win-back emails has 23%.
+from customers who still ordered at the end of it. A win-back list looks at the date
+of the last order, an RFM segment also at everything bought so far: neither sees who
+is buying less. So 76% of the missing money is in the two best segments, the ones that
+get loyalty offers and referral requests. The segment that gets the win-back emails
+has 23%.
 
 In a company, three offices see a piece each. The sales manager sees the total, where
 new customers hide what the old ones no longer buy. The salesperson hears from the
@@ -36,7 +37,7 @@ The orders stay in your browser, and the page never writes to anyone: people do.
 | **On the list** under two thirds of normal, most missing money first | Seven months of real orders played again, 50 calls a month: see below |
 | **Ask first** when there is a credit note in the last quarter | Maybe there is a complaint open: a sales call would be out of place |
 | **"Maybe it is their season"** when the same months a year ago were under a third of normal | Those customers, as a group, went back to 103% of normal. The others stayed at 70% |
-| **Leave alone** for 30 days after a contact, and always if they asked for it: anything written in "do not contact" counts as a no | A choice, not measured |
+| **Leave alone** for 30 days after a contact, and always if they asked for it: anything written in "do not contact" counts as a no | The 30 days are a choice, not measured. The no is not up for discussion |
 | Two codes with the same VAT number are one customer | Otherwise the old code looks like a lost customer, and someone calls |
 
 The numbers are fields on the page.

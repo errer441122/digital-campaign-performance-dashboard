@@ -1,8 +1,8 @@
 """Customers who are slowing down: who to call this week, and does the list work?
 
-The segments and the lifecycle stages look at the date of the last order, so a
-customer who still orders, but half as much, looks healthy. The rule here
-compares each customer with their own past:
+The lifecycle stages look at the date of the last order, the RFM segments also at
+everything bought so far, so a customer who still orders, but half as much, looks
+healthy in both. The rule here compares each customer with their own past:
 
     normal quarter = the middle value (median) of the four 90-day periods before the last one
     slowing down   = the last 90 days are below two thirds of it
@@ -246,8 +246,8 @@ def _md(r: dict[str, object]) -> str:
 
     L = [
         "# Customers who are slowing down\n",
-        "The segments and the stages look at the date of the last order. A customer who still orders, but half "
-        "as much, looks healthy there. *Online Retail II* (UCI, CC BY 4.0); the seller says many of its customers "
+        "The lifecycle stages look at the date of the last order, the RFM segments also at everything bought so far. A "
+        "customer who still orders, but half as much, looks healthy in both. *Online Retail II* (UCI, CC BY 4.0); the seller says many of its customers "
         "are wholesalers.\n",
         "## Who the lost money comes from\n",
         "Customers of the year to 30 November 2010, compared with the year after.\n",
